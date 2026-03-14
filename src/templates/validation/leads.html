@@ -1,0 +1,117 @@
+{% extends "validation/base.html" %}
+
+{% block validation_content %}
+<div class="v-leads">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Leads</h2>
+        <div>
+            <form class="form-inline" method="get">
+                <select name="status" class="form-control form-control-sm mr-2">
+                    <option value="">All Statuses</option>
+                    <option value="hot" {{ 'selected' if filters.status == 'hot' }}>Hot</option>
+                    <option value="warm" {{ 'selected' if filters.status == 'warm' }}>Warm</option>
+                    <option value="cold" {{ 'selected' if filters.status == 'cold' }}>Cold</option>
+                    <option value="qualified" {{ 'selected' if filters.status == 'qualified' }}>Qualified</option>
+                </select>
+                <select name="role" class="form-control form-control-sm mr-2">
+                    <option value="">All Roles</option>
+                    <option value="founder" {{ 'selected' if filters.role == 'founder' }}>Founder</option>
+                    <option value="developer" {{ 'selected' if filters.role == 'developer' }}>Developer</option>
+                    <option value="cto" {{ 'selected' if filters.role == 'cto' }}>CTO</option>
+                    <option value="pm" {{ 'selected' if filters.role == 'pm' }}>PM</option>
+                </select>
+                <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm table-hover">
+            <thead>
+                <tr>
+                    <th>Score</th>
+                    <th>Status</th>
+                    <th>Name</th>
+                    <th>Role</th>
+                    <th>Pain Count</th>
+                    <th>Channels</th>
+                    <th>Messages</th>
+                    <th>Last Seen</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for lead in leads %}
+                <tr>
+                    <td>
+                        <div class="score-badge score-{{ 'high' if lead.overall_score >= 80 else 'medium' if lead.overall_score >= 50 else 'low' }}">
+                            {{ lead.overall_score|round(0) }}
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge badge-{{ 'danger' if lead.status == 'hot' else 'warning' if lead.status == 'warm' else 'secondary' }}">
+                            {{ lead.status|title }}
+                        </span>
+                    </td>
+                    <td>
+                        <a href="/validation/leads/{{ lead.id }}">
+                            {{ lead.sender_name or 'Unknown' }}
+                        </a>
+                        {% if lead.username %}
+                        <small class="text-muted">@{{ lead.username }}</small>
+                        {% endif %}
+                    </td>
+                    <td>{{ lead.role|title }}</td>
+                    <td>{{ lead.pain_count }}</td>
+                    <td>{{ lead.channels_active_count }}</td>
+                    <td>{{ lead.total_messages }}</td>
+                    <td>
+                        {% if lead.last_seen_at %}
+                        {{ lead.last_seen_at[:10] }}
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="/validation/leads/{{ lead.id }}" class="btn btn-sm btn-outline-primary">View</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if not leads %}
+    <div class="text-center p-4">
+        <p class="text-muted">No leads found. Adjust filters or collect more messages.</p>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.score-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+}
+
+.score-high {
+    background: #d4edda;
+    color: #155724;
+}
+
+.score-medium {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.score-low {
+    background: #f8d7da;
+    color: #721c24;
+}
+</style>
+{% endblock %}

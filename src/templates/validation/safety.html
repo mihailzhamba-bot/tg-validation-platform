@@ -1,0 +1,222 @@
+{% extends "validation/base.html" %}
+
+{% block validation_content %}
+<div class="v-safety">
+    <h2>Safety & Rate Limiting</h2>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Configuration</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-8">Safety Level</dt>
+                        <dd class="col-sm-4">
+                            <span class="badge badge-{{ 'success' if safety_config.safety_level == 'conservative' else 'warning' if safety_config.safety_level == 'moderate' else 'danger' }}">
+                                {{ safety_config.safety_level|title }}
+                            </span>
+                        </dd>
+
+                        <dt class="col-sm-8">Messages/Hour</dt>
+                        <dd class="col-sm-4">{{ safety_config.max_messages_per_hour }}</dd>
+
+                        <dt class="col-sm-8">Messages/Day</dt>
+                        <dd class="col-sm-4">{{ safety_config.max_messages_per_day }}</dd>
+
+                        <dt class="col-sm-8">Min Delay</dt>
+                        <dd class="col-sm-4">{{ safety_config.min_delay_between_messages_sec }}s</dd>
+
+                        <dt class="col-sm-8">Spam Threshold</dt>
+                        <dd class="col-sm-4">{{ (safety_config.spam_threshold * 100)|round(0) }}%</dd>
+
+                        <dt class="col-sm-8">Warmup Enabled</dt>
+                        <dd class="col-sm-4">
+                            {{ 'Yes' if safety_config.warmup_enabled else 'No' }}
+                        </dd>
+                        <dt class="col-sm-8">Warmup Days</dt>
+                        <dd class="col-sm-4">{{ safety_config.warmup_days_required }}</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Approval Queue</h5>
+                </div>
+                <div class="card-body">
+                    <p class="lead">{{ pending_approvals|length }} pending</p>
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Message</th>
+                                <th>Spam %</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in pending_approvals[:5] %}
+                            <tr>
+                                <td>{{ item.message_text[:50] }}...</td>
+                                <td>
+                                    <span class="badge badge-{{ 'danger' if item.spam_probability > 0.7 else 'warning' if item.spam_probability > 0.4 else 'success' }}">
+                                        {{ (item.spam_probability * 100)|round(0) }}%
+                                    </span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-success" onclick="approveMessage({{ item.id }})">✓</button>
+                                    <button class="btn btn-sm btn-danger" onclick="rejectMessage({{ item.id }})">✗</button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% if pending_approvals|length > 5 %}
+                    <small class="text-muted">+ {{ pending_approvals|length - 5 }} more</small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Rate Limit States</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Account</th>
+                                <th>Hour</th>
+                                <th>Day</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for state in rate_limit_states %}
+                            <tr>
+                                <td>{{ state.account_phone }}</td>
+                                <td>{{ state.messages_last_hour }}/{{ safety_config.max_messages_per_hour }}</td>
+                                <td>{{ state.messages_today }}/{{ safety_config.max_messages_per_day }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Account Warmup Progress</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Account</th>
+                                <th>Progress</th>
+                                <th>Daily Limit</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for warmup in warmup_states %}
+                            <tr>
+                                <td>{{ warmup.account_phone }}</td>
+                                <td>
+                                    Day {{ warmup.warmup_days_elapsed }}/{{ warmup.warmup_days_required }}
+                                    <div class="progress" style="height: 5px;">
+                                        <div class="progress-bar" style="width: {{ (warmup.warmup_days_elapsed / warmup.warmup_days_required * 100)|round(0) }}%"></div>
+                                    </div>
+                                </td>
+                                <td>{{ warmup.current_day_limit }}</td>
+                                <td>
+                                    {% if warmup.is_warmed_up %}
+                                    <span class="badge badge-success">Warmed Up</span>
+                                    {% elif warmup.warmup_complete %}
+                                    <span class="badge badge-info">Complete</span>
+                                    {% else %}
+                                    <span class="badge badge-warning">In Progress</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Recent Safety Events</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Severity</th>
+                                <th>Action</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for event in recent_events[:10] %}
+                            <tr>
+                                <td>{{ event.event_type }}</td>
+                                <td>
+                                    <span class="badge badge-{{ 'danger' if event.severity == 'critical' else 'warning' if event.severity == 'high' else 'info' }}">
+                                        {{ event.severity }}
+                                    </span>
+                                </td>
+                                <td>{{ event.action_taken }}</td>
+                                <td>
+                                    {% if event.created_at %}
+                                    {{ event.created_at[:16].replace('T', ' ') }}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+async function approveMessage(id) {
+    try {
+        const res = await fetch(`/api/validation/safety/approve/${id}`, {method: 'POST'});
+        if (res.ok) location.reload();
+    } catch (e) {
+        alert('Error: ' + e.message);
+    }
+}
+
+async function rejectMessage(id) {
+    const reason = prompt('Rejection reason:');
+    if (!reason) return;
+    try {
+        const res = await fetch(`/api/validation/safety/reject/${id}`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({reason})
+        });
+        if (res.ok) location.reload();
+    } catch (e) {
+        alert('Error: ' + e.message);
+    }
+}
+</script>
+{% endblock %}

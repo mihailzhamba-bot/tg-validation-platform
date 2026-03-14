@@ -1,0 +1,134 @@
+{% extends "layout.html" %}
+
+{% block title %}Startup Validation Platform{% endblock %}
+
+{% block content %}
+<div class="validation-platform">
+    <div class="v-header">
+        <h1>🚀 Startup Validation Platform</h1>
+        {% if enabled %}
+        <span class="badge badge-success">Enabled</span>
+        {% else %}
+        <span class="badge badge-warning">Disabled</span>
+        {% endif %}
+    </div>
+
+    <nav class="v-nav">
+        <a href="/validation" class="v-nav-item {{ 'active' if request.url.path == '/validation' else '' }}">
+            Overview
+        </a>
+        <a href="/validation/leads" class="v-nav-item {{ 'active' if '/leads' in request.url.path else '' }}">
+            Leads
+        </a>
+        <a href="/validation/pains" class="v-nav-item {{ 'active' if '/pains' in request.url.path and '/sequence' not in request.url.path else '' }}">
+            Pain Points
+        </a>
+        <a href="/validation/outreach" class="v-nav-item {{ 'active' if '/outreach' in request.url.path else '' }}">
+            Outreach
+        </a>
+        <a href="/validation/experiments" class="v-nav-item {{ 'active' if '/experiments' in request.url.path else '' }}">
+            Experiments
+        </a>
+        <a href="/validation/safety" class="v-nav-item {{ 'active' if '/safety' in request.url.path else '' }}">
+            Safety
+        </a>
+        <a href="/validation/analytics" class="v-nav-item {{ 'active' if '/analytics' in request.url.path else '' }}">
+            Analytics
+        </a>
+    </nav>
+
+    {% block validation_content %}{% endblock %}
+</div>
+
+<style>
+.v-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.v-nav {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 30px;
+    border-bottom: 1px solid #e0e0e0;
+    padding-bottom: 10px;
+}
+
+.v-nav-item {
+    padding: 8px 16px;
+    text-decoration: none;
+    color: #666;
+    border-radius: 6px;
+    transition: all 0.2s;
+}
+
+.v-nav-item:hover {
+    background: #f5f5f5;
+    color: #000;
+}
+
+.v-nav-item.active {
+    background: #007bff;
+    color: #fff;
+}
+
+.stat-card {
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 20px;
+    text-align: center;
+}
+
+.stat-card .value {
+    font-size: 2em;
+    font-weight: bold;
+    color: #007bff;
+}
+
+.stat-card .label {
+    color: #666;
+    font-size: 0.9em;
+}
+
+.lead-hot { color: #dc3545; }
+.lead-warm { color: #ffc107; }
+.lead-cold { color: #6c757d; }
+.lead-qualified { color: #28a745; }
+
+.pain-critical { color: #dc3545; }
+.pain-high { color: #fd7e14; }
+.pain-medium { color: #ffc107; }
+.pain-low { color: #6c757d; }
+
+.badge {
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.85em;
+}
+
+.badge-success { background: #d4edda; color: #155724; }
+.badge-warning { background: #fff3cd; color: #856404; }
+.badge-danger { background: #f8d7da; color: #721c24; }
+.badge-info { background: #d1ecf1; color: #0c5460; }
+
+.table-sm {
+    font-size: 0.9em;
+}
+
+.progress {
+    height: 8px;
+    background: #e9ecef;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    background: #007bff;
+    transition: width 0.3s;
+}
+</style>
+{% endblock %}

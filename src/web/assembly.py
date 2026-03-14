@@ -114,12 +114,15 @@ def register_routes(app: FastAPI) -> None:
     from src.web.routes.debug import router as debug_router
     from src.web.routes.filter import router as filter_router
     from src.web.routes.import_channels import router as import_router
+    from src.web.routes.message_send import router as message_send_router
     from src.web.routes.my_telegram import router as my_telegram_router
+    from src.web.routes.notebooklm import router as notebooklm_router
     from src.web.routes.photo_loader import router as photo_loader_router
     from src.web.routes.scheduler import router as scheduler_router
     from src.web.routes.search import router as search_router
     from src.web.routes.search_queries import router as search_queries_router
     from src.web.routes.settings import router as settings_router
+    from src.web.routes.validation import register_validation_routes
 
     app.include_router(agent_router, prefix="/agent")
     app.include_router(search_router)
@@ -134,7 +137,12 @@ def register_routes(app: FastAPI) -> None:
     app.include_router(settings_router, prefix="/settings")
     app.include_router(my_telegram_router, prefix="/my-telegram")
     app.include_router(photo_loader_router, prefix="/my-telegram/photos")
+    app.include_router(message_send_router, prefix="/api/send")
+    app.include_router(notebooklm_router, prefix="/notebooklm")
     app.include_router(debug_router, prefix="/debug")
+
+    # Register startup validation platform routes
+    register_validation_routes(app)
 
 
 def build_log_buffer() -> logging.Handler:

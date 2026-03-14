@@ -13,6 +13,7 @@ from src.cli.commands import (
     scheduler,
     search,
     search_query,
+    send,
     serve,
     server_control,
 )
@@ -22,6 +23,7 @@ from src.cli.commands import my_telegram as my_telegram_cmd
 from src.cli.commands import (
     test as test_cmd,
 )
+from src.cli.commands import validation as validation_cmd
 from src.cli.parser import build_parser
 from src.cli.runtime import setup_logging
 
@@ -49,6 +51,8 @@ def main() -> None:
         "my-telegram": my_telegram_cmd.run,
         "test": test_cmd.run,
         "agent": agent_cmd.run,
+        "send": send.run,
+        "validation": validation_cmd.validation,
     }
 
     handler = commands.get(args.command)

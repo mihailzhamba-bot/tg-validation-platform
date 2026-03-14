@@ -1,0 +1,192 @@
+{% extends "validation/base.html" %}
+
+{% block validation_content %}
+<div class="v-analytics">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Analytics Dashboard</h2>
+        <div>
+            <select id="daysSelect" class="form-control form-control-sm" onchange="changePeriod()">
+                <option value="7" {{ 'selected' if days == 7 }}>Last 7 days</option>
+                <option value="30" {{ 'selected' if days == 30 }}>Last 30 days</option>
+                <option value="90" {{ 'selected' if days == 90 }}>Last 90 days</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="value">{{ outreach_metrics.total_sequences }}</div>
+                <div class="label">Total Sequences</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="value">{{ outreach_metrics.total_messages_sent }}</div>
+                <div class="label">Messages Sent</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="value">{{ outreach_metrics.response_rate }}%</div>
+                <div class="label">Response Rate</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="value lead-hot">{{ lead_stats.by_status.hot.count if lead_stats.by_status.hot else 0 }}</div>
+                <div class="label">Hot Leads</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>📈 Lead Acquisition Trend</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="leadsChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>🎯 Pain Point Trends</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="painsChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5>🏆 Top Channels by Lead Quality</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Channel</th>
+                                <th>Lead Count</th>
+                                <th>Avg Score</th>
+                                <th>Quality</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ch in top_channels %}
+                            <tr>
+                                <td>{{ ch.title or 'Channel ' ~ ch.channel_id }}</td>
+                                <td>{{ ch.lead_count }}</td>
+                                <td>{{ ch.avg_score|round(1) }}</td>
+                                <td>
+                                    {% if ch.avg_score >= 70 %}
+                                    <span class="badge badge-success">High</span>
+                                    {% elif ch.avg_score >= 50 %}
+                                    <span class="badge badge-warning">Medium</span>
+                                    {% else %}
+                                    <span class="badge badge-secondary">Low</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5>💡 Insights & Recommendations</h5>
+                </div>
+                <div class="card-body">
+                    {% if top_channels %}
+                    <div class="alert alert-success">
+                        <strong>Best Channel:</strong>
+                        {{ top_channels[0].title or 'Channel ' ~ top_channels[0].channel_id }}
+                        with {{ top_channels[0].avg_score|round(1) }} avg score.
+                        Consider focusing outreach efforts here.
+                    </div>
+                    {% endif %}
+
+                    {% if outreach_metrics.response_rate < 20 %}
+                    <div class="alert alert-warning">
+                        <strong>Low Response Rate:</strong>
+                        Your outreach response rate is {{ outreach_metrics.response_rate }}%.
+                        Consider personalizing messages more or targeting different leads.
+                    </div>
+                    {% elif outreach_metrics.response_rate >= 40 %}
+                    <div class="alert alert-success">
+                        <strong>Great Response Rate!</strong>
+                        {{ outreach_metrics.response_rate }}% response rate is excellent.
+                        Double down on this approach.
+                    </div>
+                    {% endif %}
+
+                    {% if lead_stats.by_status.hot.count if lead_stats.by_status.hot else 0 > 10 %}
+                    <div class="alert alert-info">
+                        <strong>Hot Leads Ready:</strong>
+                        You have {{ lead_stats.by_status.hot.count }} hot leads.
+                        Time to start outreach!
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+function changePeriod() {
+    const days = document.getElementById('daysSelect').value;
+    window.location.href = `?days=${days}`;
+}
+
+// Simple chart rendering (would use Chart.js in production)
+const leadsData = {{ lead_trends|tojson }};
+const painsData = {{ pain_trends|tojson }};
+
+// Group by date for leads chart
+const leadsByDate = {};
+const leadsByStatus = {};
+
+leadsData.forEach(d => {
+    const date = d.day;
+    if (!leadsByDate[date]) leadsByDate[date] = 0;
+    leadsByDate[date] += d.count;
+    if (!leadsByStatus[d.status]) leadsByStatus[d.status] = [];
+    leadsByStatus[d.status].push({date, count: d.count});
+});
+
+// Pain points by category
+const painsByCategory = {};
+painsData.forEach(d => {
+    if (!painsByCategory[d.category]) painsByCategory[d.category] = [];
+    painsByCategory[d.category].push({date: d.day, count: d.count});
+});
+
+console.log('Analytics data loaded', {
+    leadsByDate,
+    leadsByStatus,
+    painsByCategory
+});
+</script>
+
+<style>
+canvas {
+    max-height: 250px;
+}
+</style>
+{% endblock %}

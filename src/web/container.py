@@ -26,6 +26,8 @@ from src.search.engine import SearchEngine
 from src.services.notification_target_service import NotificationTargetService
 from src.services.photo_auto_upload_service import PhotoAutoUploadService
 from src.services.photo_publish_service import PhotoPublishService
+from src.services.auto_reply_service import AutoReplyService
+from src.services.notebooklm_service import NotebookLMService
 from src.services.photo_task_service import PhotoTaskService
 from src.services.stats_task_dispatcher import StatsTaskDispatcher
 from src.telegram.auth import TelegramAuth
@@ -66,4 +68,6 @@ class AppContainer:
     session_secret: str
     bg_tasks: set[asyncio.Task]
     agent_manager: AgentManager | None = None
+    notebooklm_service: NotebookLMService | None = None
+    auto_reply_service: AutoReplyService | None = None
     shutting_down: bool = False

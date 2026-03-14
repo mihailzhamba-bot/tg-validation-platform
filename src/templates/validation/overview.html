@@ -1,0 +1,173 @@
+{% extends "validation/base.html" %}
+
+{% block validation_content %}
+<div class="v-overview">
+    <div class="row">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="value">{{ lead_stats.total_leads }}</div>
+                <div class="label">Total Leads</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="value lead-hot">{{ lead_stats.by_status.hot.count if lead_stats.by_status.hot else 0 }}</div>
+                <div class="label">Hot Leads</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="value">{{ pain_stats.total_pain_points }}</div>
+                <div class="label">Pain Points ({{ pain_stats.period_days }}d)</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="value">{{ active_sequences }}</div>
+                <div class="label">Active Sequences</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>🔥 Top Pain Points (7 days)</h5>
+                </div>
+                <div class="card-body">
+                    {% if top_pains %}
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Pain</th>
+                                <th>Users</th>
+                                <th>Occurrences</th>
+                                <th>Severity</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pain in top_pains[:10] %}
+                            <tr>
+                                <td>{{ pain.pain_text[:80] }}...</td>
+                                <td>{{ pain.unique_users }}</td>
+                                <td>{{ pain.occurrences }}</td>
+                                <td>
+                                    <span class="badge badge-{{ 'danger' if pain.severity in ['high', 'critical'] else 'warning' }}">
+                                        {{ pain.severity }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <p class="text-muted">No pain points detected yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>📊 Lead Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Status</th>
+                                <th>Count</th>
+                                <th>Avg Score</th>
+                                <th>%</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for status, data in lead_stats.by_status.items() %}
+                            <tr>
+                                <td>
+                                    <span class="badge badge-{{ 'success' if status == 'hot' else 'warning' if status == 'warm' else 'secondary' }}">
+                                        {{ status|title }}
+                                    </span>
+                                </td>
+                                <td>{{ data.count }}</td>
+                                <td>{{ data.avg_score|round(1) }}</td>
+                                <td>
+                                    {% set percent = (data.count / lead_stats.total_leads * 100)|round(1) if lead_stats.total_leads > 0 else 0 %}
+                                    <div class="progress" style="width: 100px; display: inline-block;">
+                                        <div class="progress-bar" style="width: {{ percent }}%"></div>
+                                    </div>
+                                    {{ percent }}%
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>⚠️ Safety Status</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-6">Pending Approvals</dt>
+                        <dd class="col-sm-6">{{ safety_summary.pending_approvals }}</dd>
+
+                        <dt class="col-sm-6">Recent Events</dt>
+                        <dd class="col-sm-6">{{ safety_summary.recent_events_count }}</dd>
+
+                        <dt class="col-sm-6">Safety Level</dt>
+                        <dd class="col-sm-6">
+                            <span class="badge badge-{{ 'success' if safety_summary.config.safety_level == 'conservative' else 'warning' if safety_summary.config.safety_level == 'moderate' else 'danger' }}">
+                                {{ safety_summary.config.safety_level|title }}
+                            </span>
+                        </dd>
+
+                        <dt class="col-sm-6">Max Messages/Day</dt>
+                        <dd class="col-sm-6">{{ safety_summary.config.max_messages_per_day }}</dd>
+                    </dl>
+                    <a href="/validation/safety" class="btn btn-sm btn-outline-primary">View Safety Details →</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>🧪 Active Experiments</h5>
+                </div>
+                <div class="card-body">
+                    <p class="lead">{{ active_experiments }} running</p>
+                    <p class="text-muted">A/B tests currently collecting data</p>
+                    <a href="/validation/experiments" class="btn btn-sm btn-outline-primary">View Experiments →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5>🚀 Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="btn-group">
+                        <a href="/validation/pains" class="btn btn-outline-primary">Analyze Pain Points</a>
+                        <a href="/validation/leads?status=hot" class="btn btn-outline-success">View Hot Leads</a>
+                        <a href="/validation/outreach" class="btn btn-outline-info">Manage Outreach</a>
+                        <a href="/validation/analytics" class="btn btn-outline-secondary">View Analytics</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

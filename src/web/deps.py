@@ -25,6 +25,7 @@ from src.search.engine import SearchEngine
 from src.services.account_service import AccountService
 from src.services.channel_service import ChannelService
 from src.services.collection_service import CollectionService
+from src.services.message_send_service import MessageSendService
 from src.services.notification_service import NotificationService
 from src.services.notification_target_service import NotificationTargetService
 from src.services.photo_auto_upload_service import PhotoAutoUploadService
@@ -300,4 +301,10 @@ def search_query_service(request: Request) -> SearchQueryService:
 def scheduler_service(request: Request) -> SchedulerService:
     return _request_cached(
         request, "_scheduler_service", lambda: SchedulerService(get_scheduler(request))
+    )
+
+
+def message_send_service(request: Request) -> MessageSendService:
+    return _request_cached(
+        request, "_message_send_service", lambda: MessageSendService(get_pool(request))
     )

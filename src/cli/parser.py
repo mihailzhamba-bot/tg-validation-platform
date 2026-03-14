@@ -255,4 +255,32 @@ def build_parser() -> argparse.ArgumentParser:
         help="Benchmark serial pytest run against the safe mixed parallel test workflow",
     )
 
+    send_parser = sub.add_parser("send", help="Send message to Telegram channel")
+    send_parser.add_argument("remaining", nargs=argparse.REMAINDER, help="channel_id and message text")
+    send_parser.add_argument("--reply-to", type=int, default=None, help="Message ID to reply to")
+
+    # Validation platform commands
+    val_parser = sub.add_parser("validation", help="Startup validation platform")
+    val_sub = val_parser.add_subparsers(dest="validation_action")
+
+    # analyze-pains
+    val_analyze = val_sub.add_parser("analyze-pains", help="Analyze messages for pain points")
+    val_analyze.add_argument("--channel-id", type=int, help="Specific channel to analyze")
+    val_analyze.add_argument("--days", type=int, default=7, help="Number of days to analyze")
+    val_analyze.add_argument("--limit", type=int, default=1000, help="Max messages to analyze")
+    val_analyze.add_argument("--save", action="store_true", help="Save detected pain points to database")
+
+    # score-leads
+    val_score = val_sub.add_parser("score-leads", help="Score and qualify leads from recent messages")
+    val_score.add_argument("--days", type=int, default=30, help="Number of days to score")
+    val_score.add_argument("--min-messages", type=int, default=5, help="Minimum messages to qualify as lead")
+
+    # safety-status
+    val_safety = val_sub.add_parser("safety-status", help="Show current safety and rate limiting status")
+    val_safety.add_argument("--account", type=str, help="Account phone to check")
+
+    # report
+    val_report = val_sub.add_parser("report", help="Generate a validation report")
+    val_report.add_argument("--days", type=int, default=7, help="Days to look back")
+
     return parser

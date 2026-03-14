@@ -1,0 +1,146 @@
+{% extends "validation/base.html" %}
+
+{% block validation_content %}
+<div class="v-outreach">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Outreach Sequences</h2>
+        <button class="btn btn-primary" data-toggle="modal" data-target="#newSequenceModal">
+            + New Sequence
+        </button>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <div class="btn-group">
+                <a href="?status=running" class="btn btn-sm {{ 'btn-primary' if status_filter == 'running' else 'btn-outline-primary' }}">
+                    Running ({{ sequences|length }})
+                </a>
+                <a href="?status=draft" class="btn btn-sm {{ 'btn-primary' if status_filter == 'draft' else 'btn-outline-primary' }}">
+                    Draft
+                </a>
+                <a href="?status=completed" class="btn btn-sm {{ 'btn-primary' if status_filter == 'completed' else 'btn-outline-primary' }}">
+                    Completed
+                </a>
+                <a href="?status=paused" class="btn btn-sm {{ 'btn-primary' if status_filter == 'paused' else 'btn-outline-primary' }}">
+                    Paused
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm table-hover">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Status</th>
+                    <th>Target</th>
+                    <th>Progress</th>
+                    <th>Sent</th>
+                    <th>Replied</th>
+                    <th>Response Rate</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for seq in sequences %}
+                <tr>
+                    <td>
+                        <a href="/validation/outreach/{{ seq.id }}">
+                            {{ seq.name }}
+                        </a>
+                    </td>
+                    <td>
+                        <span class="badge badge-{{ 'success' if seq.status == 'running' else 'warning' if seq.status == 'draft' else 'secondary' }}">
+                            {{ seq.status|title }}
+                        </span>
+                    </td>
+                    <td>
+                        User ID: {{ seq.target_sender_id or 'N/A' }}
+                    </td>
+                    <td>
+                        {% if seq.total_steps > 0 %}
+                        <div class="progress" style="width: 100px; display: inline-block;">
+                            <div class="progress-bar" style="width: {{ (seq.completed_steps / seq.total_steps * 100)|round(0) }}%"></div>
+                        </div>
+                        {{ seq.completed_steps }}/{{ seq.total_steps }}
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                    <td>{{ seq.messages_sent }}</td>
+                    <td>{{ seq.messages_replied }}</td>
+                    <td>{{ seq.response_rate|round(1) }}%</td>
+                    <td>
+                        {% if seq.created_at %}
+                        {{ seq.created_at[:10] }}
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="btn-group">
+                            <a href="/validation/outreach/{{ seq.id }}" class="btn btn-sm btn-outline-primary">View</a>
+                            {% if seq.status == 'running' %}
+                            <button class="btn btn-sm btn-outline-warning" onclick="pauseSequence({{ seq.id }})">Pause</button>
+                            {% elif seq.status == 'paused' %}
+                            <button class="btn btn-sm btn-outline-success" onclick="resumeSequence({{ seq.id }})">Resume</button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if not sequences %}
+    <div class="text-center p-4">
+        <p class="text-muted">No sequences found. Create a new sequence to start outreach.</p>
+    </div>
+    {% endif %}
+
+    <!-- Templates Section -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5>📋 Available Templates</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                {% for template in templates %}
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <h6>{{ template.name }}</h6>
+                            <p class="small text-muted">{{ template.description or template.category|title }}</p>
+                            <p class="small">{{ template.steps|length }} steps</p>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+async function pauseSequence(id) {
+    if (!confirm('Pause this sequence?')) return;
+    try {
+        const res = await fetch(`/api/validation/outreach/${id}/pause`, {method: 'POST'});
+        if (res.ok) location.reload();
+    } catch (e) {
+        alert('Error: ' + e.message);
+    }
+}
+
+async function resumeSequence(id) {
+    if (!confirm('Resume this sequence?')) return;
+    try {
+        const res = await fetch(`/api/validation/outreach/${id}/resume`, {method: 'POST'});
+        if (res.ok) location.reload();
+    } catch (e) {
+        alert('Error: ' + e.message);
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "validation/base.html" %}
+
+{% block validation_content %}
+<div class="v-experiments">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>A/B Experiments</h2>
+        <button class="btn btn-primary" data-toggle="modal" data-target="#newExperimentModal">
+            + New Experiment
+        </button>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <div class="btn-group">
+                <a href="?status=running" class="btn btn-sm {{ 'btn-primary' if status_filter == 'running' else 'btn-outline-primary' }}">
+                    Running ({{ experiments|length }})
+                </a>
+                <a href="?status=completed" class="btn btn-sm {{ 'btn-primary' if status_filter == 'completed' else 'btn-outline-primary' }}">
+                    Completed
+                </a>
+                <a href="?status=draft" class="btn btn-sm {{ 'btn-primary' if status_filter == 'draft' else 'btn-outline-primary' }}">
+                    Draft
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {% for exp in experiments %}
+    <div class="card mb-3">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-0">{{ exp.name }}</h5>
+                    <small class="text-muted">{{ exp.description or exp.experiment_type|title }}</small>
+                </div>
+                <div>
+                    <span class="badge badge-{{ 'success' if exp.status == 'running' else 'secondary' }}">
+                        {{ exp.status|title }}
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                {% for variant in exp.variants %}
+                <div class="col-md-{{ 12 // (exp.variants|length) }}">
+                    <div class="card {{ 'border-success' if variant.is_winner else '' }}">
+                        <div class="card-header {{ 'bg-success text-white' if variant.is_winner else '' }}">
+                            <strong>{{ variant.name }}</strong>
+                            {% if variant.is_control %}
+                            <span class="badge badge-light ml-2">Control</span>
+                            {% endif %}
+                            {% if variant.is_winner %}
+                            <span class="badge badge-warning ml-2">🏆 Winner</span>
+                            {% endif %}
+                        </div>
+                        <div class="card-body">
+                            <dl class="row mb-0">
+                                <dt class="col-sm-8">Sample Size</dt>
+                                <dd class="col-sm-4">{{ variant.sample_size }}</dd>
+
+                                <dt class="col-sm-8">Response Rate</dt>
+                                <dd class="col-sm-4">{{ variant.response_rate|round(1) }}%</dd>
+
+                                <dt class="col-sm-8">Conversions</dt>
+                                <dd class="col-sm-4">{{ variant.conversions }}</dd>
+
+                                {% if variant.p_value %}
+                                <dt class="col-sm-8">Statistical Significance</dt>
+                                <dd class="col-sm-4">
+                                    {% if variant.is_significant %}
+                                    <span class="text-success">✓ p={{ variant.p_value|round(3) }}</span>
+                                    {% else %}
+                                    <span class="text-muted">p={{ variant.p_value|round(3) }}</span>
+                                    {% endif %}
+                                </dd>
+                                {% endif %}
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if exp.started_at %}
+            <div class="small text-muted mt-2">
+                Started: {{ exp.started_at[:10] }}
+                {% if exp.completed_at %}
+                | Completed: {{ exp.completed_at[:10] }}
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+
+    {% if not experiments %}
+    <div class="text-center p-4">
+        <p class="text-muted">No experiments found. Create an experiment to test a hypothesis.</p>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.card.border-success {
+    border-width: 2px;
+}
+</style>
+{% endblock %}

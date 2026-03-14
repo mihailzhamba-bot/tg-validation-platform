@@ -1,0 +1,265 @@
+{% extends "validation/base.html" %}
+
+{% block validation_content %}
+<div class="v-lead-detail">
+    <a href="/validation/leads" class="btn btn-sm btn-outline-secondary mb-3">← Back to Leads</a>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h4 class="mb-0">{{ lead.sender_name or 'Unknown' }}</h4>
+                            {% if lead.username %}
+                            <small class="text-muted">@{{ lead.username }}</small>
+                            {% endif %}
+                            <span class="badge badge-{{ 'danger' if lead.status == 'hot' else 'warning' if lead.status == 'warm' else 'secondary' }} ml-2">
+                                {{ lead.status|title }}
+                            </span>
+                        </div>
+                        <div class="btn-group">
+                            <a href="#" class="btn btn-sm btn-primary">Start Outreach</a>
+                            <a href="#" class="btn btn-sm btn-outline-secondary">Edit Notes</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="score-display text-center">
+                                <div class="score-value score-{{ 'high' if lead.overall_score >= 80 else 'medium' if lead.overall_score >= 50 else 'low' }}">
+                                    {{ lead.overall_score|round(0) }}
+                                </div>
+                                <div class="score-label">Overall Score</div>
+                            </div>
+                        </div>
+                        <div class="col-md-9">
+                            <div class="score-breakdown">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <small>Fit Score</small>
+                                        <div class="progress">
+                                            <div class="progress-bar bg-info" style="width: {{ lead.fit_score }}%"></div>
+                                        </div>
+                                        <small>{{ lead.fit_score|round(1) }}</small>
+                                    </div>
+                                    <div class="col-6">
+                                        <small>Pain Score</small>
+                                        <div class="progress">
+                                            <div class="progress-bar bg-warning" style="width: {{ lead.pain_score }}%"></div>
+                                        </div>
+                                        <small>{{ lead.pain_score|round(1) }}</small>
+                                    </div>
+                                    <div class="col-6">
+                                        <small>Activity Score</small>
+                                        <div class="progress">
+                                            <div class="progress-bar bg-success" style="width: {{ lead.activity_score }}%"></div>
+                                        </div>
+                                        <small>{{ lead.activity_score|round(1) }}</small>
+                                    </div>
+                                    <div class="col-6">
+                                        <small>Intent Score</small>
+                                        <div class="progress">
+                                            <div class="progress-bar bg-primary" style="width: {{ lead.intent_score }}%"></div>
+                                        </div>
+                                        <small>{{ lead.intent_score|round(1) }}</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5>📝 Pain Points</h5>
+                </div>
+                <div class="card-body">
+                    {% if pain_points %}
+                    <ul class="list-group list-group-flush">
+                        {% for pain in pain_points %}
+                        <li class="list-group-item">
+                            <span class="badge badge-{{ 'danger' if pain.severity == 'critical' else 'warning' if pain.severity == 'high' else 'secondary' }} mr-2">
+                                {{ pain.severity|title }}
+                            </span>
+                            {{ pain.pain_text }}
+                            <br><small class="text-muted">{{ pain.detected_at[:10] }}</small>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="text-muted">No pain points recorded for this lead.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5>💬 Recent Messages</h5>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                    <div class="messages-list">
+                        {% for msg in messages[:20] %}
+                        <div class="message-item">
+                            <div class="message-header">
+                                <small class="text-muted">{{ msg.date }}</small>
+                                {% if msg.channel_title %}
+                                <span class="badge badge-light ml-2">{{ msg.channel_title }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="message-text">{{ msg.text[:300] }}{% if msg.text|length > 300 %}...{% endif %}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted">No messages found.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>📊 Details</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-6">Role</dt>
+                        <dd class="col-sm-6">{{ lead.role|title }}</dd>
+
+                        <dt class="col-sm-6">Confidence</dt>
+                        <dd class="col-sm-6">{{ (lead.role_confidence * 100)|round(0) }}%</dd>
+
+                        <dt class="col-sm-6">Budget Authority</dt>
+                        <dd class="col-sm-6">{{ lead.budget_authority|title }}</dd>
+
+                        <dt class="col-sm-6">Total Messages</dt>
+                        <dd class="col-sm-6">{{ lead.total_messages }}</dd>
+
+                        <dt class="col-sm-6">Active Channels</dt>
+                        <dd class="col-sm-6">{{ lead.channels_active_count }}</dd>
+
+                        <dt class="col-sm-6">First Seen</dt>
+                        <dd class="col-sm-6">{{ lead.first_seen_at[:10] if lead.first_seen_at else '-' }}</dd>
+
+                        <dt class="col-sm-6">Last Seen</dt>
+                        <dd class="col-sm-6">{{ lead.last_seen_at[:10] if lead.last_seen_at else '-' }}</dd>
+                    </dl>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5>📋 Outreach History</h5>
+                </div>
+                <div class="card-body">
+                    {% if sequences %}
+                    <ul class="list-group list-group-flush">
+                        {% for seq in sequences %}
+                        <li class="list-group-item">
+                            <div>
+                                <strong>{{ seq.name }}</strong>
+                                <span class="badge badge-{{ 'success' if seq.status == 'running' else 'warning' if seq.status == 'draft' else 'secondary' }}">
+                                    {{ seq.status|title }}
+                                </span>
+                            </div>
+                            <small class="text-muted">
+                                {{ seq.messages_sent }} sent, {{ seq.messages_replied }} replied
+                            </small>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="text-muted">No outreach sequences.</p>
+                    <button class="btn btn-sm btn-primary btn-block">Start New Sequence</button>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5>🏷️ Tags</h5>
+                </div>
+                <div class="card-body">
+                    {% if lead.tags %}
+                    <div>
+                        {% for tag in lead.tags %}
+                        <span class="badge badge-secondary mr-1">{{ tag }}</span>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted">No tags.</p>
+                    <button class="btn btn-sm btn-outline-secondary btn-block">Add Tags</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.score-display {
+    padding: 20px;
+}
+
+.score-value {
+    font-size: 3em;
+    font-weight: bold;
+    border-radius: 50%;
+    width: 120px;
+    height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 10px;
+}
+
+.score-high {
+    background: linear-gradient(135deg, #28a745, #20c997);
+    color: white;
+}
+
+.score-medium {
+    background: linear-gradient(135deg, #ffc107, #fd7e14);
+    color: white;
+}
+
+.score-low {
+    background: linear-gradient(135deg, #6c757d, #495057);
+    color: white;
+}
+
+.score-label {
+    color: #666;
+    font-size: 0.9em;
+}
+
+.score-breakdown small {
+    display: block;
+    margin-bottom: 2px;
+}
+
+.message-item {
+    border-bottom: 1px solid #e9ecef;
+    padding: 10px 0;
+}
+
+.message-item:last-child {
+    border-bottom: none;
+}
+
+.message-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+}
+
+.message-text {
+    color: #333;
+}
+</style>
+{% endblock %}

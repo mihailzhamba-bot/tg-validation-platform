@@ -24,6 +24,8 @@ from src.scheduler.manager import SchedulerManager
 from src.search.ai_search import AISearchEngine
 from src.search.engine import SearchEngine
 from src.services.notification_target_service import NotificationTargetService
+from src.services.auto_reply_service import AutoReplyService, AutoReplyConfig
+from src.services.notebooklm_service import NotebookLMConfig, NotebookLMService
 from src.services.photo_auto_upload_service import PhotoAutoUploadService
 from src.services.photo_publish_service import PhotoPublishService
 from src.services.photo_task_service import PhotoTaskService
@@ -137,6 +139,22 @@ async def build_container_with_templates(
         photo_auto_upload_service=photo_auto_upload_service,
     )
 
+    # NotebookLM service
+    notebooklm_config = NotebookLMConfig(
+        enabled=config.notebooklm.enabled if hasattr(config, "notebooklm") else False,
+        default_notebook_id=config.notebooklm.default_notebook_id if hasattr(config, "notebooklm") else None,
+        auto_reply_chats=config.notebooklm.auto_reply_chats if hasattr(config, "notebooklm") else [],
+    )
+    notebooklm_service = NotebookLMService(notebooklm_config.default_notebook_id)
+
+    # Auto-reply service
+    auto_reply_config = AutoReplyConfig(
+        enabled=notebooklm_config.enabled,
+        notebook_id=notebooklm_config.default_notebook_id,
+        monitored_chats=notebooklm_config.auto_reply_chats,
+    )
+    auto_reply_service = AutoReplyService(pool, notebooklm_service, notebooklm_config)
+
     _templates = configure_template_globals(
         templates or Jinja2Templates(directory=str(TEMPLATES_DIR)),
         config,
@@ -172,6 +190,8 @@ async def build_container_with_templates(
         session_secret=session_secret,
         bg_tasks=set(),
         agent_manager=agent_manager,
+        notebooklm_service=notebooklm_service,
+        auto_reply_service=auto_reply_service,
         shutting_down=False,
     )
 
@@ -199,6 +219,14 @@ async def start_container(container: AppContainer) -> None:
         await container.agent_manager.refresh_settings_cache(preflight=True)
         container.agent_manager.initialize()
 
+    # Start auto-reply service if enabled
+    if container.auto_reply_service is not None:
+        try:
+            await container.auto_reply_service.start()
+            logger.info("Auto-reply service started")
+        except Exception as e:
+            logger.warning("Failed to start auto-reply service: %s", e)
+
 
 async def _cancel_bg_tasks(tasks: set[asyncio.Task]) -> None:
     for task in list(tasks):
@@ -225,6 +253,8 @@ async def stop_container(container: AppContainer) -> None:
         ("auth", container.auth.cleanup()),
         ("db", container.db.close()),
     ])
+    if container.auto_reply_service is not None:
+        shutdown_coroutines.insert(0, ("auto_reply_service", container.auto_reply_service.stop()))
     for name, coro in shutdown_coroutines:
         try:
             await asyncio.wait_for(coro, timeout=5.0)

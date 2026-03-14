@@ -21,6 +21,7 @@ from src.database.repositories.search_log import SearchLogRepository
 from src.database.repositories.search_queries import SearchQueriesRepository
 from src.database.repositories.settings import SettingsRepository
 from src.database.schema import SCHEMA_SQL
+from src.database.schema_validation import get_validation_schema
 from src.models import (
     Account,
     Channel,
@@ -75,6 +76,7 @@ class Database:
     async def initialize(self) -> None:
         self._db = await self._connection.connect()
         await self._db.executescript(SCHEMA_SQL)
+        await self._db.executescript(get_validation_schema())
         await self._db.commit()
         await run_migrations(self._db)
 

@@ -1,0 +1,279 @@
+{% extends "validation/base.html" %}
+
+{% block validation_content %}
+<div class="v-sequence-detail">
+    <a href="/validation/outreach" class="btn btn-sm btn-outline-secondary mb-3">← Back to Sequences</a>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h4 class="mb-0">{{ sequence.name }}</h4>
+                            {% if sequence.description %}
+                            <small class="text-muted">{{ sequence.description }}</small>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <span class="badge badge-{{ 'success' if sequence.status == 'running' else 'warning' if sequence.status == 'draft' else 'secondary' }}">
+                                {{ sequence.status|title }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <small>Target User ID</small>
+                            <div>{{ sequence.target_sender_id or 'N/A' }}</div>
+                        </div>
+                        <div class="col-md-3">
+                            <small>Account</small>
+                            <div>{{ sequence.account_phone or 'Default' }}</div>
+                        </div>
+                        <div class="col-md-3">
+                            <small>Progress</small>
+                            <div>
+                                {{ sequence.progress.completed if sequence.progress else 0 }}/{{ sequence.progress.total if sequence.progress else 0 }} steps
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <small>Response Rate</small>
+                            <div>{{ sequence.response_rate|round(1) }}%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5>📋 Sequence Steps</h5>
+                </div>
+                <div class="card-body">
+                    <div class="steps-timeline">
+                        {% for step in sequence.steps %}
+                        <div class="step-item step-{{ step.status }}">
+                            <div class="step-marker">
+                                {% if step.status == 'completed' or step.status == 'sent' or step.status == 'delivered' or step.status == 'replied' %}
+                                ✓
+                                {% elif step.status == 'failed' %}
+                                ✗
+                                {% elif step.status == 'pending' %}
+                                ○
+                                {% else %}
+                                •
+                                {% endif %}
+                            </div>
+                            <div class="step-content">
+                                <div class="step-header">
+                                    <strong>{{ step.name }}</strong>
+                                    <span class="badge badge-{{ 'success' if step.status == 'sent' or step.status == 'delivered' or step.status == 'replied' else 'warning' if step.status == 'pending' else 'secondary' }}">
+                                        {{ step.status|title }}
+                                    </span>
+                                    <span class="badge badge-info">{{ step.message_type|title }}</span>
+                                </div>
+                                <div class="step-message">{{ step.template }}</div>
+                                {% if step.scheduled_at and step.status == 'pending' %}
+                                <small class="text-muted">Scheduled: {{ step.scheduled_at[:16].replace('T', ' ') }}</small>
+                                {% elif step.sent_at %}
+                                <small class="text-muted">Sent: {{ step.sent_at[:16].replace('T', ' ') }}</small>
+                                {% endif %}
+                                {% if step.reply_text %}
+                                <div class="step-reply">
+                                    <strong>Reply:</strong> {{ step.reply_text }}
+                                </div>
+                                {% endif %}
+                                {% if step.error_message %}
+                                <div class="step-error text-danger">
+                                    <strong>Error:</strong> {{ step.error_message }}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5>💬 Message Thread</h5>
+                </div>
+                <div class="card-body">
+                    {% if sequence.messages %}
+                    <div class="messages-thread">
+                        {% for msg in sequence.messages %}
+                        <div class="message-bubble message-{{ msg.direction }}">
+                            <div class="message-meta">
+                                <strong>{{ 'Outbound' if msg.direction == 'outbound' else 'Inbound' }}</strong>
+                                {% if msg.sent_at %}
+                                <small class="text-muted">{{ msg.sent_at[:16].replace('T', ' ') }}</small>
+                                {% endif %}
+                            </div>
+                            <div class="message-text">{{ msg.text }}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted">No messages yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>⚙️ Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        {% if sequence.status == 'running' %}
+                        <button class="btn btn-warning">Pause Sequence</button>
+                        {% elif sequence.status == 'paused' %}
+                        <button class="btn btn-success">Resume Sequence</button>
+                        {% elif sequence.status == 'draft' %}
+                        <button class="btn btn-primary">Start Sequence</button>
+                        {% endif %}
+                        <button class="btn btn-outline-secondary">Edit Sequence</button>
+                        <button class="btn btn-outline-danger">Cancel Sequence</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5>📊 Metrics</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-8">Messages Sent</dt>
+                        <dd class="col-sm-4">{{ sequence.messages_sent }}</dd>
+
+                        <dt class="col-sm-8">Replies Received</dt>
+                        <dd class="col-sm-4">{{ sequence.messages_replied }}</dd>
+
+                        <dt class="col-sm-8">Response Rate</dt>
+                        <dd class="col-sm-4">{{ sequence.response_rate|round(1) }}%</dd>
+
+                        <dt class="col-sm-8">Completed Steps</dt>
+                        <dd class="col-sm-4">{{ sequence.completed_steps }}/{{ sequence.total_steps }}</dd>
+
+                        {% if sequence.started_at %}
+                        <dt class="col-sm-8">Started</dt>
+                        <dd class="col-sm-4">{{ sequence.started_at[:10] }}</dd>
+                        {% endif %}
+
+                        {% if sequence.completed_at %}
+                        <dt class="col-sm-8">Completed</dt>
+                        <dd class="col-sm-4">{{ sequence.completed_at[:10] }}</dd>
+                        {% endif %}
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.steps-timeline {
+    position: relative;
+    padding-left: 40px;
+}
+
+.step-item {
+    position: relative;
+    padding-bottom: 30px;
+}
+
+.step-marker {
+    position: absolute;
+    left: -40px;
+    top: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid #007bff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+}
+
+.step-completed .step-marker {
+    background: #28a745;
+    border-color: #28a745;
+    color: white;
+}
+
+.step-failed .step-marker {
+    background: #dc3545;
+    border-color: #dc3545;
+    color: white;
+}
+
+.step-content {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 15px;
+}
+
+.step-header {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.step-message {
+    background: #fff;
+    padding: 10px;
+    border-radius: 4px;
+    border-left: 3px solid #007bff;
+}
+
+.step-reply {
+    margin-top: 10px;
+    padding: 10px;
+    background: #e7f3ff;
+    border-radius: 4px;
+}
+
+.step-error {
+    margin-top: 10px;
+    padding: 10px;
+    background: #f8d7da;
+    border-radius: 4px;
+}
+
+.messages-thread {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.message-bubble {
+    padding: 10px 15px;
+    border-radius: 12px;
+    margin-bottom: 10px;
+    max-width: 80%;
+}
+
+.message-outbound {
+    background: #007bff;
+    color: white;
+    margin-left: auto;
+}
+
+.message-inbound {
+    background: #e9ecef;
+    color: #333;
+}
+
+.message-meta {
+    font-size: 0.85em;
+    margin-bottom: 5px;
+}
+</style>
+{% endblock %}

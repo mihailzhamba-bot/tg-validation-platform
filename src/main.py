@@ -11,6 +11,7 @@ from src.cli.commands import (
     scheduler,
     search,
     search_query,
+    send,
     serve,
 )
 from src.cli.commands import (
@@ -75,6 +76,10 @@ def cmd_photo_loader(args: argparse.Namespace) -> None:
 
 def cmd_test(args: argparse.Namespace) -> None:
     _run_with_legacy_runtime(test_cmd.run, args)
+
+
+def cmd_send(args: argparse.Namespace) -> None:
+    _run_with_legacy_runtime(send.run, args)
 
 
 if __name__ == "__main__":

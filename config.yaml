@@ -34,3 +34,67 @@ agent:
 
 security:
   session_encryption_key: ${SESSION_ENCRYPTION_KEY}
+
+# ============================================================
+# STARTUP VALIDATION PLATFORM CONFIGURATION
+# ============================================================
+
+validation:
+  enabled: true
+
+  # Pain Point Detection
+  pain_detection:
+    enabled: true
+    min_confidence: 0.6
+    min_severity: "medium"
+    cluster_similarity_threshold: 0.7
+    analyze_replies: true
+    analyze_threads: true
+
+  # Lead Scoring
+  lead_scoring:
+    enabled: true
+    hot_threshold: 80.0
+    warm_threshold: 50.0
+    activity_window_days: 30
+    score_refresh_hours: 24
+
+  # Outreach Automation
+  outreach:
+    enabled: true
+    require_approval_first_message: true
+    require_approval_new_leads: true
+    auto_approve_follow_ups: true
+    default_sequence_template: "customer_discovery_3step"
+
+  # Safety & Rate Limiting
+  safety:
+    enabled: true
+    safety_level: "moderate"  # conservative | moderate | aggressive
+    max_messages_per_hour: 10
+    max_messages_per_day: 50
+    max_messages_per_channel_per_hour: 3
+    min_delay_between_messages_sec: 300
+    spam_threshold: 0.7
+    duplicate_threshold: 0.85
+    warmup_enabled: true
+    warmup_days_required: 7
+    active_hours_start: 9
+    active_hours_end: 21
+    timezone: "UTC"
+
+  # A/B Experiments
+  experiments:
+    enabled: true
+    max_concurrent_experiments: 5
+    auto_stop_on_significance: true
+    auto_stop_minimum_sample: 100
+    auto_stop_confidence_threshold: 0.95
+    max_experiment_days: 30
+
+  # CRM Integration (optional)
+  crm:
+    enabled: false
+    provider: "notion"  # notion | hubspot | airtable | webhook
+    sync_interval_hours: 6
+    auto_sync_qualified_leads: true
