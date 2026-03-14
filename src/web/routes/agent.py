@@ -36,11 +36,13 @@ async def agent_page(request: Request, thread_id: int | None = None):
         agent_status = {
             "claude_available": runtime_status.claude_available,
             "deepagents_available": runtime_status.deepagents_available,
+            "zai_available": runtime_status.zai_available,
             "dev_mode_enabled": runtime_status.dev_mode_enabled,
             "backend_override": runtime_status.backend_override,
             "selected_backend": runtime_status.selected_backend,
             "fallback_model": runtime_status.fallback_model,
             "fallback_provider": runtime_status.fallback_provider,
+            "zai_model": runtime_status.zai_model,
             "using_override": runtime_status.using_override,
             "error": runtime_status.error,
         }

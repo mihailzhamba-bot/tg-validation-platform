@@ -51,6 +51,8 @@ class AgentConfig(BaseModel):
     model: str = ""
     fallback_model: str = ""
     fallback_api_key: str = ""
+    zai_api_key: str = ""
+    zai_model: str = "glm-5"
 
 
 class SecurityConfig(BaseModel):

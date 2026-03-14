@@ -14,6 +14,7 @@ from typing import TypeVar
 from claude_agent_sdk import AssistantMessage, ClaudeAgentOptions, ResultMessage, TextBlock, query
 
 from src.agent.provider_registry import ProviderRuntimeConfig
+from src.agent.zai_backend import ZaiBackend
 from src.config import AppConfig
 from src.database import Database
 from src.services.agent_provider_service import (
@@ -38,6 +39,11 @@ _CLAUDE_MODELS = {
     "claude-haiku-4-5",
     "claude-haiku-4-5-20251001",
 }
+_GLIM_MODELS = {
+    "glm-5",
+    "glm-5-plus",
+    "glm-5-flash",
+}
 _DEEPAGENTS_PROBE_PROMPT = (
     "Compatibility probe. You must use the tool that lists active Telegram "
     "channels before answering. "
@@ -51,11 +57,13 @@ _ToolResult = TypeVar("_ToolResult")
 class AgentRuntimeStatus:
     claude_available: bool
     deepagents_available: bool
+    zai_available: bool
     dev_mode_enabled: bool
     backend_override: str
     selected_backend: str | None
     fallback_model: str
     fallback_provider: str
+    zai_model: str
     using_override: bool
     error: str | None = None
 
@@ -779,6 +787,7 @@ class AgentManager:
         self._config = config or AppConfig()
         self._claude_backend = ClaudeSdkBackend(db, self._config)
         self._deepagents_backend = DeepagentsBackend(db, self._config)
+        self._zai_backend = ZaiBackend(db, self._config)
         self._active_tasks: dict[int, asyncio.Task] = {}
 
     async def refresh_settings_cache(self, *, preflight: bool = False) -> None:
@@ -803,11 +812,20 @@ class AgentManager:
                 self._deepagents_backend.initialize()
             except Exception:
                 logger.warning("Deepagents backend pre-initialization failed", exc_info=True)
+        try:
+            if self._zai_backend.available:
+                self._zai_backend.initialize()
+        except Exception:
+            logger.warning("Z.AI backend pre-initialization failed", exc_info=True)
         logger.info("AgentManager initialized")
 
     @property
     def available(self) -> bool:
-        return self._claude_backend.available or self._deepagents_backend.available
+        return (
+            self._claude_backend.available
+            or self._deepagents_backend.available
+            or self._zai_backend.available
+        )
 
     def _build_prompt(self, history: list[dict], message: str) -> tuple[str, dict]:
         user_part = f"<user>\n{message}\n</user>"
@@ -840,7 +858,7 @@ class AgentManager:
 
     async def _backend_override(self) -> str:
         override = (await self._db.get_setting("agent_backend_override") or "auto").strip()
-        if override not in {"auto", "claude", "deepagents"}:
+        if override not in {"auto", "claude", "deepagents", "zai"}:
             return "auto"
         return override
 
@@ -850,7 +868,9 @@ class AgentManager:
         backend_override = await self._backend_override()
         claude_available = self._claude_backend.available
         deepagents_available = self._deepagents_backend.available
+        zai_available = self._zai_backend.available
         deepagents_error = self._deepagents_backend.init_error
+        zai_model = self._config.agent.zai_model or "glm-5"
 
         selected_backend: str | None
         error: str | None = None
@@ -861,6 +881,8 @@ class AgentManager:
                 error = "claude-agent-sdk не сконфигурирован."
             elif selected_backend == "deepagents" and not deepagents_available:
                 error = deepagents_error or "deepagents fallback не сконфигурирован."
+            elif selected_backend == "zai" and not zai_available:
+                error = "Z.AI не сконфигурирован. Установите ZAI_API_KEY."
         else:
             if (
                 deepagents_available
@@ -869,22 +891,27 @@ class AgentManager:
                 selected_backend = "deepagents"
             elif claude_available:
                 selected_backend = "claude"
+            elif zai_available:
+                selected_backend = "zai"
             elif deepagents_available:
                 selected_backend = "deepagents"
             else:
                 selected_backend = None
                 error = (
-                    deepagents_error or "Не настроен ни claude-agent-sdk, ни deepagents fallback."
+                    deepagents_error
+                    or "Не настроен ни claude-agent-sdk, ни deepagents fallback, ни Z.AI."
                 )
 
         return AgentRuntimeStatus(
             claude_available=claude_available,
             deepagents_available=deepagents_available,
+            zai_available=zai_available,
             dev_mode_enabled=dev_mode_enabled,
             backend_override=backend_override,
             selected_backend=selected_backend,
             fallback_model=self._deepagents_backend.fallback_model,
             fallback_provider=self._deepagents_backend.fallback_provider,
+            zai_model=zai_model,
             using_override=using_override,
             error=error,
         )
@@ -934,6 +961,10 @@ class AgentManager:
         elif backend_name == "deepagents":
             backend = self._deepagents_backend
             model = None
+        elif backend_name == "zai":
+            backend = self._zai_backend
+            if model not in _GLIM_MODELS:
+                model = None
         else:
             err_payload = json.dumps(
                 {"error": "Ошибка агента: не удалось выбрать backend."},
@@ -945,7 +976,7 @@ class AgentManager:
         queue: asyncio.Queue[str | None] = asyncio.Queue()
 
         async def _run_backend(
-            selected_backend: ClaudeSdkBackend | DeepagentsBackend,
+            selected_backend: ClaudeSdkBackend | DeepagentsBackend | ZaiBackend,
             failure_prefix: Callable[[str], str],
         ) -> None:
             try:

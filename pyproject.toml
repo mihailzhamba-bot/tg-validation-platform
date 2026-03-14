@@ -25,6 +25,8 @@ dependencies = [
     "aiohttp>=3.9.0",
     "claude-agent-sdk",
     "deepagents==0.3.6",
+    "zhipuai>=2.1.0",
+    "notebooklm-py>=0.1.0",
 ]
 
 [project.optional-dependencies]

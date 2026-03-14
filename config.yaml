@@ -29,6 +29,8 @@ agent:
   model: ${AGENT_MODEL}
   fallback_model: ${AGENT_FALLBACK_MODEL}
   fallback_api_key: ${AGENT_FALLBACK_API_KEY}
+  zai_api_key: ${ZAI_API_KEY}
+  zai_model: "glm-5"
 
 security:
   session_encryption_key: ${SESSION_ENCRYPTION_KEY}
